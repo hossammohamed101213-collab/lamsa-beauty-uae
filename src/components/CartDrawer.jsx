@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, Minus, Plus, Trash2, ShoppingBag, CheckCircle2, Tag, Truck } from 'lucide-react';
 import { EMIRATES } from '../data/initialData.js';
 
@@ -31,6 +31,12 @@ export default function CartDrawer({
     paymentMethod: 'card',
   });
 
+  useEffect(() => {
+    if (cart.length === 0 && step === 'checkout') {
+      setStep('cart');
+    }
+  }, [cart.length, step]);
+
   if (!isOpen) return null;
 
   const subtotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
@@ -38,7 +44,8 @@ export default function CartDrawer({
   const remainingForFree = Math.max(0, threshold - subtotal);
   const progressPct = Math.min(100, (subtotal / threshold) * 100);
 
-  const discount = appliedCoupon ? (subtotal * appliedCoupon.discountPercent) / 100 : 0;
+  const validCoupon = appliedCoupon && subtotal >= Number(appliedCoupon.minOrder) ? appliedCoupon : null;
+  const discount = validCoupon ? (subtotal * validCoupon.discountPercent) / 100 : 0;
   const afterDiscount = Math.max(0, subtotal - discount);
 
   const isExpressEligible = form.emirate === 'dubai' && settings.expressDubaiEnabled;
@@ -82,7 +89,7 @@ export default function CartDrawer({
       shipping: Number(shippingCost.toFixed(2)),
       vat: Number(vatAmount.toFixed(2)),
       total: Number(total.toFixed(2)),
-      couponCode: appliedCoupon?.code || null,
+      couponCode: validCoupon?.code || null,
       items: cart.map((item) => ({
         productId: item.productId,
         nameAr: item.nameAr,
