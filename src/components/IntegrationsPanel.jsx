@@ -148,7 +148,7 @@ export default function IntegrationsPanel({ lang, integrations, onUpdateIntegrat
                       value={item.fields.apiKey}
                       onChange={(e) => handleFieldChange(group, item.id, 'apiKey', e.target.value)}
                       placeholder="pk_test_..."
-                      style={{ paddingInlineEnd: 38 }}
+                      style={{ paddingRight: 38 }}
                     />
                     <button
                       type="button"
@@ -158,7 +158,7 @@ export default function IntegrationsPanel({ lang, integrations, onUpdateIntegrat
                         position: 'absolute',
                         top: '50%',
                         transform: 'translateY(-50%)',
-                        insetInlineEnd: 8,
+                        right: 8,
                         background: 'none',
                         border: 'none',
                         color: 'var(--muted)',
