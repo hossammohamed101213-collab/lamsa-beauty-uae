@@ -16,8 +16,11 @@ import {
   X,
   RotateCcw,
   Check,
+  PlugZap,
+  Menu,
 } from 'lucide-react';
 import { CATEGORIES, EMIRATES, REVENUE_SERIES } from '../data/initialData.js';
+import IntegrationsPanel from './IntegrationsPanel.jsx';
 
 const STUDIO_IMAGES = [
   { label: 'Serum', path: '/images/prod-serum.jpg' },
@@ -59,6 +62,7 @@ export default function AdminDashboard({
   orders,
   coupons,
   settings,
+  integrations,
   onToggleLang,
   onBackToStore,
   onSaveProduct,
@@ -68,9 +72,11 @@ export default function AdminDashboard({
   onToggleCoupon,
   onDeleteCoupon,
   onUpdateSettings,
+  onUpdateIntegration,
   onResetDemo,
 }) {
   const [tab, setTab] = useState('overview');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [productQuery, setProductQuery] = useState('');
   const [editingProduct, setEditingProduct] = useState(null);
   const [newCoupon, setNewCoupon] = useState({ code: '', discountPercent: 10, minOrder: 200 });
@@ -148,35 +154,94 @@ export default function AdminDashboard({
     return em ? (lang === 'ar' ? em.nameAr : em.nameEn) : id;
   };
 
+  const navItems = [
+    { id: 'overview', icon: LayoutDashboard, label: a.tabs.overview },
+    { id: 'products', icon: Package, label: a.tabs.products },
+    { id: 'orders', icon: ShoppingBag, label: a.tabs.orders },
+    { id: 'coupons', icon: Tag, label: a.tabs.coupons },
+    { id: 'integrations', icon: PlugZap, label: lang === 'ar' ? 'الربط والـ API' : 'APIs & Shipping' },
+    { id: 'settings', icon: Settings, label: a.tabs.settings },
+  ];
+
+  const activeTabLabel =
+    tab === 'integrations'
+      ? lang === 'ar'
+        ? 'ربط بوابات الدفع وشركات الشحن (API)'
+        : 'Payment & Shipping API Hub'
+      : a.tabs[tab];
+
   return (
     <div className="admin-shell">
+      {/* Mobile Admin Topbar */}
+      <div className="admin-mobile-bar">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <button
+            type="button"
+            className="icon-btn"
+            style={{ width: 38, height: 38, background: 'rgba(255,255,255,0.1)', color: '#FFF', borderColor: 'rgba(255,255,255,0.2)' }}
+            onClick={() => setMobileMenuOpen(true)}
+            aria-label="Open menu"
+          >
+            <Menu size={18} />
+          </button>
+          <span style={{ fontWeight: 800, fontSize: 16 }}>
+            {lang === 'ar' ? settings.storeNameAr : settings.storeNameEn} • {lang === 'ar' ? 'الإدارة' : 'Admin'}
+          </span>
+        </div>
+        <button
+          type="button"
+          className="btn btn-gold btn-sm"
+          style={{ padding: '7px 12px', fontSize: 12 }}
+          onClick={onBackToStore}
+        >
+          {dict.storefront}
+        </button>
+      </div>
+
+      {mobileMenuOpen && (
+        <div
+          className="backdrop"
+          style={{ zIndex: 65 }}
+          onClick={() => setMobileMenuOpen(false)}
+        />
+      )}
+
       {/* Sidebar */}
-      <aside className="admin-sidebar">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0 6px' }}>
-          <div className="brand-emblem">L</div>
-          <div>
-            <div style={{ fontWeight: 800, fontSize: 18, color: '#FAF7F2' }}>
-              {lang === 'ar' ? settings.storeNameAr : settings.storeNameEn}
+      <aside className={`admin-sidebar ${mobileMenuOpen ? 'open-mobile' : ''}`}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 6px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div className="brand-emblem">L</div>
+            <div>
+              <div style={{ fontWeight: 800, fontSize: 18, color: '#FAF7F2' }}>
+                {lang === 'ar' ? settings.storeNameAr : settings.storeNameEn}
+              </div>
+              <div style={{ fontSize: 11.5, color: '#C9A46B' }}>{a.brandSub}</div>
             </div>
-            <div style={{ fontSize: 11.5, color: '#C9A46B' }}>{a.brandSub}</div>
           </div>
+          {mobileMenuOpen && (
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(false)}
+              style={{ background: 'none', border: 'none', color: '#FAF7F2', padding: 4 }}
+              aria-label="Close"
+            >
+              <X size={18} />
+            </button>
+          )}
         </div>
 
         <nav className="admin-nav">
-          {[
-            { id: 'overview', icon: LayoutDashboard, label: a.tabs.overview },
-            { id: 'products', icon: Package, label: a.tabs.products },
-            { id: 'orders', icon: ShoppingBag, label: a.tabs.orders },
-            { id: 'coupons', icon: Tag, label: a.tabs.coupons },
-            { id: 'settings', icon: Settings, label: a.tabs.settings },
-          ].map((item) => {
+          {navItems.map((item) => {
             const Icon = item.icon;
             return (
               <button
                 key={item.id}
                 type="button"
                 className={`admin-nav-btn ${tab === item.id ? 'active' : ''}`}
-                onClick={() => setTab(item.id)}
+                onClick={() => {
+                  setTab(item.id);
+                  setMobileMenuOpen(false);
+                }}
               >
                 <Icon size={18} />
                 <span>{item.label}</span>
@@ -211,8 +276,8 @@ export default function AdminDashboard({
       <main className="admin-main">
         <div className="admin-topbar">
           <div>
-            <h1 style={{ margin: 0, fontSize: 24, fontWeight: 800 }}>
-              {a.tabs[tab]}
+            <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800 }}>
+              {activeTabLabel}
             </h1>
             <div style={{ fontSize: 13.5, color: 'var(--muted)', marginTop: 2 }}>
               {lang === 'ar' ? settings.storeNameAr : settings.storeNameEn} — {lang === 'ar' ? 'الإمارات العربية المتحدة (AED)' : 'United Arab Emirates (AED)'}
@@ -567,6 +632,15 @@ export default function AdminDashboard({
               </div>
             </div>
           </>
+        )}
+
+        {/* INTEGRATIONS */}
+        {tab === 'integrations' && (
+          <IntegrationsPanel
+            lang={lang}
+            integrations={integrations}
+            onUpdateIntegration={onUpdateIntegration}
+          />
         )}
 
         {/* SETTINGS */}

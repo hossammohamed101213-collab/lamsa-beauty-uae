@@ -117,6 +117,23 @@ export default function CartDrawer({
           </button>
         </div>
 
+        <div className="journey-steps">
+          <div className={`journey-step ${step === 'cart' ? 'active' : 'done'}`}>
+            <span className="journey-dot">{step === 'cart' ? '1' : '✓'}</span>
+            <span>{lang === 'ar' ? 'الحقيبة' : 'Bag'}</span>
+          </div>
+          <div className="journey-line" />
+          <div className={`journey-step ${step === 'checkout' ? 'active' : step === 'success' ? 'done' : ''}`}>
+            <span className="journey-dot">{step === 'success' ? '✓' : '2'}</span>
+            <span>{lang === 'ar' ? 'الدفع والتوصيل' : 'Checkout'}</span>
+          </div>
+          <div className="journey-line" />
+          <div className={`journey-step ${step === 'success' ? 'active done' : ''}`}>
+            <span className="journey-dot">3</span>
+            <span>{lang === 'ar' ? 'التأكيد' : 'Done'}</span>
+          </div>
+        </div>
+
         <div className="drawer-body">
           {step === 'cart' && (
             <>

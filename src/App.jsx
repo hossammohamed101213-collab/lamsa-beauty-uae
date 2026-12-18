@@ -13,6 +13,10 @@ import {
   MapPin,
   Phone,
   Mail,
+  Menu,
+  X,
+  Home,
+  Grid,
 } from 'lucide-react';
 import {
   INITIAL_PRODUCTS,
@@ -21,6 +25,7 @@ import {
   INITIAL_SETTINGS,
   CATEGORIES,
 } from './data/initialData.js';
+import { INITIAL_INTEGRATIONS } from './data/integrations.js';
 import { t } from './data/translations.js';
 import ProductCard from './components/ProductCard.jsx';
 import ProductModal from './components/ProductModal.jsx';
@@ -49,6 +54,7 @@ export default function App() {
   const [orders, setOrders] = useState(saved?.orders || INITIAL_ORDERS);
   const [coupons, setCoupons] = useState(saved?.coupons || INITIAL_COUPONS);
   const [settings, setSettings] = useState(saved?.settings || INITIAL_SETTINGS);
+  const [integrations, setIntegrations] = useState(saved?.integrations || INITIAL_INTEGRATIONS);
   const [cart, setCart] = useState(saved?.cart || []);
   const [wishlistIds, setWishlistIds] = useState(saved?.wishlistIds || []);
 
@@ -56,6 +62,8 @@ export default function App() {
   const [sortBy, setSortBy] = useState('featured');
   const [searchQuery, setSearchQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [cartBump, setCartBump] = useState(false);
 
   const [activeProduct, setActiveProduct] = useState(null);
   const [cartOpen, setCartOpen] = useState(false);
@@ -79,12 +87,35 @@ export default function App() {
     try {
       localStorage.setItem(
         STORAGE_KEY,
-        JSON.stringify({ lang, products, orders, coupons, settings, cart, wishlistIds })
+        JSON.stringify({ lang, products, orders, coupons, settings, integrations, cart, wishlistIds })
       );
     } catch {
       // ignore storage quota errors
     }
-  }, [lang, products, orders, coupons, settings, cart, wishlistIds]);
+  }, [lang, products, orders, coupons, settings, integrations, cart, wishlistIds]);
+
+  // Smooth scroll-reveal observer for sections
+  useEffect(() => {
+    if (view !== 'store') return;
+    const nodes = document.querySelectorAll('.reveal');
+    if (!('IntersectionObserver' in window)) {
+      nodes.forEach((n) => n.classList.add('is-visible'));
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            io.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.12 }
+    );
+    nodes.forEach((n) => io.observe(n));
+    return () => io.disconnect();
+  }, [view]);
 
   const showToast = (msg) => {
     setToastMsg(msg);
@@ -120,6 +151,8 @@ export default function App() {
         },
       ];
     });
+    setCartBump(true);
+    setTimeout(() => setCartBump(false), 450);
     showToast(`${dict.product.added}: ${lang === 'ar' ? product.nameAr : product.nameEn}`);
   };
 
@@ -194,11 +227,21 @@ export default function App() {
     setCoupons((prev) => prev.filter((c) => c.id !== id));
   };
 
+  const handleUpdateIntegration = (group, id, patch) => {
+    setIntegrations((prev) => ({
+      ...prev,
+      [group]: prev[group].map((item) =>
+        item.id === id ? { ...item, ...patch } : item
+      ),
+    }));
+  };
+
   const handleResetDemo = () => {
     setProducts(INITIAL_PRODUCTS);
     setOrders(INITIAL_ORDERS);
     setCoupons(INITIAL_COUPONS);
     setSettings(INITIAL_SETTINGS);
+    setIntegrations(INITIAL_INTEGRATIONS);
     setCart([]);
     setWishlistIds([]);
     localStorage.removeItem(STORAGE_KEY);
@@ -246,6 +289,7 @@ export default function App() {
           orders={orders}
           coupons={coupons}
           settings={settings}
+          integrations={integrations}
           onToggleLang={toggleLang}
           onBackToStore={() => setView('store')}
           onSaveProduct={handleSaveProduct}
@@ -255,6 +299,7 @@ export default function App() {
           onToggleCoupon={handleToggleCoupon}
           onDeleteCoupon={handleDeleteCoupon}
           onUpdateSettings={setSettings}
+          onUpdateIntegration={handleUpdateIntegration}
           onResetDemo={handleResetDemo}
         />
         {toastMsg && (
@@ -277,13 +322,23 @@ export default function App() {
       {/* Header */}
       <header className="site-header">
         <div className="container header-inner">
-          <button type="button" className="brand-mark" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
-            <div className="brand-emblem">L</div>
-            <div className="brand-text">
-              <span className="brand-name">{lang === 'ar' ? settings.storeNameAr : settings.storeNameEn}</span>
-              <span className="brand-sub">Dubai • Beauty</span>
-            </div>
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <button
+              type="button"
+              className="icon-btn mobile-menu-btn"
+              onClick={() => setMobileMenuOpen(true)}
+              aria-label="Open menu"
+            >
+              <Menu size={18} />
+            </button>
+            <button type="button" className="brand-mark" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
+              <div className="brand-emblem">L</div>
+              <div className="brand-text">
+                <span className="brand-name">{lang === 'ar' ? settings.storeNameAr : settings.storeNameEn}</span>
+                <span className="brand-sub">Dubai • Beauty</span>
+              </div>
+            </button>
+          </div>
 
           <nav className="nav-links">
             <button type="button" className={`nav-link ${selectedCategory === 'all' ? 'active' : ''}`} onClick={() => scrollToCatalog('all')}>
@@ -313,7 +368,7 @@ export default function App() {
             </button>
             <button type="button" className="icon-btn" onClick={() => setCartOpen(true)} aria-label="Cart">
               <ShoppingBag size={18} />
-              {cartCount > 0 && <span className="badge-count">{cartCount}</span>}
+              {cartCount > 0 && <span className={`badge-count ${cartBump ? 'bump' : ''}`}>{cartCount}</span>}
             </button>
             <button type="button" className="lang-btn" onClick={toggleLang}>
               <Globe size={15} />
@@ -352,6 +407,7 @@ export default function App() {
       <section className="hero">
         <img src="/images/hero-beauty.jpg" alt="LAMSA Beauty UAE" className="hero-bg" />
         <div className="hero-overlay" />
+        <div className="hero-orb" />
         <div className="container">
           <div className="hero-content">
             <div className="hero-eyebrow">
@@ -397,7 +453,7 @@ export default function App() {
       </section>
 
       {/* Featured Editor's Picks */}
-      <section id="featured" className="section">
+      <section id="featured" className="section reveal">
         <div className="container">
           <div className="section-header">
             <div>
@@ -426,7 +482,7 @@ export default function App() {
       </section>
 
       {/* Full Catalog with Filter & Sort */}
-      <section id="catalog" className="section section-warm">
+      <section id="catalog" className="section section-warm reveal">
         <div className="container">
           <div className="section-header">
             <div>
@@ -484,7 +540,7 @@ export default function App() {
       </section>
 
       {/* Emirati Beauty Ritual Story */}
-      <section id="ritual" className="section">
+      <section id="ritual" className="section reveal">
         <div className="container">
           <div className="ritual-grid">
             <div>
@@ -623,6 +679,121 @@ export default function App() {
           <span>{toastMsg}</span>
         </div>
       )}
+
+      {/* Mobile Navigation Drawer */}
+      {mobileMenuOpen && (
+        <div className="backdrop" onClick={() => setMobileMenuOpen(false)}>
+          <div className="drawer" style={{ maxWidth: 320 }} onClick={(e) => e.stopPropagation()}>
+            <div className="drawer-header">
+              <span style={{ fontWeight: 800, fontSize: 18 }}>
+                {lang === 'ar' ? settings.storeNameAr : settings.storeNameEn}
+              </span>
+              <button type="button" className="icon-btn" onClick={() => setMobileMenuOpen(false)} aria-label="Close">
+                <X size={18} />
+              </button>
+            </div>
+            <div className="drawer-body" style={{ display: 'grid', alignContent: 'start', gap: 8 }}>
+              {CATEGORIES.map((cat) => (
+                <button
+                  key={cat.id}
+                  type="button"
+                  className={`option-card ${selectedCategory === cat.id ? 'selected' : ''}`}
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    scrollToCatalog(cat.id);
+                  }}
+                >
+                  <span>{lang === 'ar' ? cat.nameAr : cat.nameEn}</span>
+                </button>
+              ))}
+              <button
+                type="button"
+                className="option-card"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setWishlistOpen(true);
+                }}
+              >
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                  <Heart size={16} /> {dict.wishlist.title} ({wishlistIds.length})
+                </span>
+              </button>
+              <button
+                type="button"
+                className="option-card"
+                onClick={() => {
+                  toggleLang();
+                  setMobileMenuOpen(false);
+                }}
+              >
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                  <Globe size={16} /> {lang === 'ar' ? 'English Language' : 'اللغة العربية'}
+                </span>
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                style={{ marginTop: 12, width: '100%' }}
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setView('admin');
+                }}
+              >
+                <LayoutDashboard size={16} />
+                {dict.adminPanel}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Thumb-friendly Mobile Bottom Navigation Bar */}
+      <nav className="mobile-bottom-nav" aria-label="Mobile navigation">
+        <button
+          type="button"
+          className="bottom-nav-item active"
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+        >
+          <Home size={19} />
+          <span>{dict.nav.home}</span>
+        </button>
+        <button
+          type="button"
+          className="bottom-nav-item"
+          onClick={() => scrollToCatalog('all')}
+        >
+          <Grid size={19} />
+          <span>{dict.nav.shop}</span>
+        </button>
+        <button
+          type="button"
+          className="bottom-nav-item"
+          onClick={() => {
+            setSearchOpen(true);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+        >
+          <Search size={19} />
+          <span>{lang === 'ar' ? 'بحث' : 'Search'}</span>
+        </button>
+        <button
+          type="button"
+          className="bottom-nav-item"
+          onClick={() => setCartOpen(true)}
+        >
+          <ShoppingBag size={19} />
+          {cartCount > 0 && <span className="bottom-badge">{cartCount}</span>}
+          <span>{lang === 'ar' ? 'الحقيبة' : 'Bag'}</span>
+        </button>
+        <button
+          type="button"
+          className="bottom-nav-item"
+          onClick={() => setView('admin')}
+        >
+          <LayoutDashboard size={19} />
+          <span>{lang === 'ar' ? 'الإدارة' : 'Admin'}</span>
+        </button>
+      </nav>
     </div>
   );
 }
